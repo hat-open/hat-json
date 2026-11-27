@@ -1,21 +1,20 @@
 [project]
 name = "hat-json"
-version = "0.6.8"
+version = "0.6.9"
 description = "Hat JSON library"
 readme = "README.rst"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 dependencies = [
-    "hat-util ~=0.6.22",
+    "hat-util ~=0.6.25",
     "jsonschema ~=4.26.0",
-    "pyyaml ~=6.0.3",
+    "pyyaml ~=6.0.4",
     "referencing ~=0.37.0",
-    "tomli ~=2.4.1; python_version<'3.11'",
+    "tomli ~=2.5.0; python_version<'3.11'",
     "tomli_w ~=1.2.0",
 ]
 classifiers = [
-    "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: Apache Software License"
+    "Programming Language :: Python :: 3"
 ]
 
 [project.scripts]
@@ -27,24 +26,24 @@ Repository = "https://github.com/hat-open/hat-json.git"
 Documentation = "http://hat-json.hat-open.com"
 
 [project.optional-dependencies]
-rs = ["jsonschema_rs ~=0.44.1"]
+rs = ["jsonschema_rs ~=0.63.2"]
 
 [dependency-groups]
 run = [
-    "hat-util ~=0.6.22",
+    "hat-util ~=0.6.25",
     "jsonschema ~=4.26.0",
-    "pyyaml ~=6.0.3",
+    "pyyaml ~=6.0.4",
     "referencing ~=0.37.0",
-    "tomli ~=2.4.1; python_version<'3.11'",
+    "tomli ~=2.5.0; python_version<'3.11'",
     "tomli_w ~=1.2.0",
 ]
 run-rs = [
     {include-group = "run"},
-    "jsonschema_rs ~=0.44.1"
+    "jsonschema_rs ~=0.63.2"
 ]
 build = [
     {include-group = "run"},
-    "hat-doit ~=0.16.4"
+    "hat-doit ~=0.17.1"
 ]
 dev = [
     {include-group = "run"},
@@ -54,7 +53,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["hat-doit ~=0.16.4"]
+requires = ["hat-doit ~=0.17.1"]
 build-backend = "hat.doit.pep517"
 
 [tool.pytest.ini_options]
