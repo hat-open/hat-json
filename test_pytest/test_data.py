@@ -43,7 +43,10 @@ from hat import json
       {'a': 0},
       {'a': False},
       {'a': ''}),
-     False)
+     False),
+
+    (({'a': 123}, {'b': 123}),
+     False),
 ])
 def test_equals(params, is_equal):
     for a, b in itertools.combinations(params, 2):

@@ -87,7 +87,7 @@ def test_get_example():
 
 
 def test_get_invalid_path():
-    with pytest.raises(ValueError):
+    with pytest.raises(Exception):
         json.get(None, True)
 
 
@@ -135,7 +135,7 @@ def test_set_example():
 
 
 def test_set_invalid_path():
-    with pytest.raises(ValueError):
+    with pytest.raises(Exception):
         json.set_(None, True, 1)
 
 

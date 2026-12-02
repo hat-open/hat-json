@@ -53,7 +53,7 @@ def equals(a: Data,
     if isinstance(a, dict):
         return (isinstance(b, dict) and
                 len(a) == len(b) and
-                all(equals(a[key], b[key]) for key in a.keys()))
+                all(key in b and equals(a[key], b[key]) for key in a.keys()))
 
     raise TypeError('invalid json type')
 

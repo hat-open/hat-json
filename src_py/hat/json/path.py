@@ -1,7 +1,6 @@
 """JSON Path"""
 
 from collections.abc import Callable
-import collections
 import itertools
 import typing
 
@@ -32,21 +31,10 @@ def get(data: Data,
 
     """
     for i in flatten(path):
-        if isinstance(i, str):
-            if not isinstance(data, dict) or i not in data:
-                return default
-            data = data[i]
+        if not _contains(data, i):
+            return default
 
-        elif isinstance(i, int) and not isinstance(i, bool):
-            if not isinstance(data, list):
-                return default
-            try:
-                data = data[i]
-            except IndexError:
-                return default
-
-        else:
-            raise ValueError('invalid path')
+        data = data[i]
 
     return data
 
@@ -70,53 +58,14 @@ def set_(data: Data,
         assert result == [1, 2, 3, None, 4]
 
     """
-    parents = collections.deque()
+    parents = []
 
     for i in flatten(path):
-        parent = data
+        parents.append((data, i))
+        data = data[i] if _contains(data, i) else None
 
-        if isinstance(i, str):
-            data = data.get(i) if isinstance(data, dict) else None
-
-        elif isinstance(i, int) and not isinstance(i, bool):
-            try:
-                data = data[i] if isinstance(data, list) else None
-            except IndexError:
-                data = None
-
-        else:
-            raise ValueError('invalid path')
-
-        parents.append((parent, i))
-
-    while parents:
-        parent, i = parents.pop()
-
-        if isinstance(i, str):
-            parent = dict(parent) if isinstance(parent, dict) else {}
-            parent[i] = value
-
-        elif isinstance(i, int) and not isinstance(i, bool):
-            if not isinstance(parent, list):
-                parent = []
-
-            if i >= len(parent):
-                parent = [*parent,
-                          *itertools.repeat(None, i - len(parent) + 1)]
-
-            elif i < 0 and (-i) > len(parent):
-                parent = [*itertools.repeat(None, (-i) - len(parent)),
-                          *parent]
-
-            else:
-                parent = list(parent)
-
-            parent[i] = value
-
-        else:
-            raise ValueError('invalid path')
-
-        value = parent
+    for parent, i in reversed(parents):
+        value = _set(parent, i, value)
 
     return value
 
@@ -139,51 +88,25 @@ def remove(data: Data,
         assert result == [1, 2, 3]
 
     """
-    result = data
-    parents = collections.deque()
+    parents = []
+    child = data
 
     for i in flatten(path):
-        parent = data
+        if not _contains(child, i):
+            return data
 
-        if isinstance(i, str):
-            if not isinstance(data, dict) or i not in data:
-                return result
-            data = data[i]
+        parents.append((child, i))
+        child = child[i]
 
-        elif isinstance(i, int) and not isinstance(i, bool):
-            if not isinstance(data, list):
-                return result
-            try:
-                data = data[i]
-            except IndexError:
-                return result
+    if not parents:
+        return
 
-        else:
-            raise ValueError('invalid path')
+    parent, i = parents.pop()
+    result = dict(parent) if isinstance(parent, dict) else list(parent)
+    del result[i]
 
-        parents.append((parent, i))
-
-    result = None
-
-    while parents:
-        parent, i = parents.pop()
-
-        if isinstance(i, str):
-            parent = dict(parent)
-
-        elif isinstance(i, int) and not isinstance(i, bool):
-            parent = list(parent)
-
-        else:
-            raise ValueError('invalid path')
-
-        if result is None:
-            del parent[i]
-
-        else:
-            parent[i] = result
-
-        result = parent
+    for parent, i in reversed(parents):
+        result = _set(parent, i, result)
 
     return result
 
@@ -211,7 +134,7 @@ class Storage:
         """Register data change callback"""
         return self._change_cbs.register(cb)
 
-    def get(self, path: Path, default: Data | None = None):
+    def get(self, path: Path, default: Data | None = None) -> Data:
         """Get data"""
         return get(self._data, path, default)
 
@@ -224,3 +147,33 @@ class Storage:
         """Remove data"""
         self._data = remove(self._data, path)
         self._change_cbs.notify(self._data)
+
+
+def _contains(data: Data, key: str | int) -> bool:
+    if isinstance(key, str):
+        return isinstance(data, dict) and key in data
+
+    if isinstance(key, int) and not isinstance(key, bool):
+        return isinstance(data, list) and -len(data) <= key < len(data)
+
+    raise TypeError('invalid key type')
+
+
+def _set(data: Data, key: str | int, value: Data) -> Data:
+    if isinstance(key, str):
+        data = dict(data) if isinstance(data, dict) else {}
+
+    elif isinstance(key, int) and not isinstance(key, bool):
+        data = list(data) if isinstance(data, list) else []
+
+        if key >= len(data):
+            data.extend(itertools.repeat(None, key - len(data) + 1))
+
+        elif key < -len(data):
+            data[:0] = itertools.repeat(None, -key - len(data))
+
+    else:
+        raise TypeError('invalid key type')
+
+    data[key] = value
+    return data

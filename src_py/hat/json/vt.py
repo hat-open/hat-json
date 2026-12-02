@@ -25,6 +25,7 @@ def parse(file: os.PathLike | xml.sax.xmlreader.InputSource
 
         * All other items are element content. Each item is either a
           recursively parsed element child (a list), or text (a string).
+          Consecutive text items are equivalent to their concatenation.
 
     Resulting structure is JSON serializable.
 
@@ -101,18 +102,22 @@ class _ContentHandler(xml.sax.ContentHandler):
         attrs = {k.split(':')[-1]: v
                  for k, v in attrs.items()
                  if not k.startswith('xmlns:')}
-        attrs = dict(attrs)
+
         elm_id = attrs.pop('id', '')
         elm_class = '.'.join(i for i in attrs.pop('class', '').split(' ') if i)
         element = [name +
                    (f'#{elm_id}' if elm_id else '') +
                    (f'.{elm_class}' if elm_class else '')]
+
         if attrs:
             element.append({'attrs': attrs})
+
         if self._stack:
             self._stack[-1].append(element)
+
         else:
             self._root = element
+
         self._stack.append(element)
 
     def endElement(self, name):

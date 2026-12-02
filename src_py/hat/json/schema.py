@@ -30,14 +30,14 @@ SchemaRepository: typing.TypeAlias = dict[SchemaId, Schema]
 """JSON Schema repository"""
 
 
-def create_schema_repository(*args: pathlib.PurePath | Schema
+def create_schema_repository(*args: pathlib.Path | Schema
                              ) -> SchemaRepository:
     """Create JSON Schema repository.
 
     Repository can be initialized with multiple arguments, which can be
-    instances of ``pathlib.PurePath`` or ``Schema``.
+    instances of ``pathlib.Path`` or ``Schema``.
 
-    If an argument is of type ``pathlib.PurePath``, and path points to file
+    If an argument is of type ``pathlib.Path``, and path points to file
     with a suffix '.json', '.yml' or '.yaml', json serializable data is decoded
     from the file. Otherwise, it is assumed that path points to a directory,
     which is recursively searched for json and yaml files. All decoded schemas
@@ -52,7 +52,7 @@ def create_schema_repository(*args: pathlib.PurePath | Schema
     repo = {}
 
     for arg in args:
-        if isinstance(arg, pathlib.PurePath):
+        if isinstance(arg, pathlib.Path):
             if arg.suffix in _schema_path_suffixes:
                 paths = [arg]
 
@@ -79,9 +79,7 @@ def create_schema_repository(*args: pathlib.PurePath | Schema
                 schema = {'$schema': _default_meta_schema_id,
                           **schema}
 
-            schema_id = schema.get('$id')
-            if not schema_id:
-                schema_id = schema.get('id')
+            schema_id = schema.get('$id') or schema.get('id')
             if not schema_id:
                 raise Exception('invalid schema id')
 
@@ -98,8 +96,8 @@ def merge_schema_repositories(*repos: SchemaRepository
                               ) -> SchemaRepository:
     """Merge JSON Schema repositories.
 
-    Exception is raised is multiple repositories contain same schema id with
-    diferent schemas.
+    Exception is raised if multiple repositories contain same schema id with
+    different schemas.
 
     """
     result = {}
@@ -164,7 +162,7 @@ class PySchemaValidator(SchemaValidator):
 
 
 class RsSchemaValidator(SchemaValidator):
-    """Rust implementation of SchemaValidatior"""
+    """Rust implementation of SchemaValidator"""
 
     def __init__(self, repo: SchemaRepository):
         if not jsonschema_rs:

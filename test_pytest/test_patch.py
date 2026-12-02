@@ -204,10 +204,27 @@ def test_patch_copy(x, diff, y):
 ])
 def test_patch_test(x, diff, success):
     if success:
-        json.patch(x, diff)
+        result = json.patch(x, diff)
+        assert json.equals(result, x)
+
     else:
         with pytest.raises(ValueError):
             json.patch(x, diff)
+
+
+@pytest.mark.parametrize("x, diff", [
+    ({'a': 1},
+     [{'op': 'remove', 'path': '/a/b'}]),
+
+    ({'a': 1},
+     [{'op': 'replace', 'path': '/a/b', 'value': 2}]),
+
+    ({'a': 'abc'},
+     [{'op': 'remove', 'path': '/a/0'}]),
+])
+def test_patch_invalid_data_type(x, diff):
+    with pytest.raises(Exception):
+        json.patch(x, diff)
 
 
 def test_diff_example():

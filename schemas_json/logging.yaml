@@ -1,97 +1,38 @@
 $schema: "https://json-schema.org/draft/2020-12/schema"
 $id: "hat-json://logging.yaml"
 title: Logging
-description: Logging configuration
+description: Logging configuration passed to `logging.config.dictConfig`
 type: object
 required:
     - version
 properties:
     version:
         title: Version
-        type: integer
-        default: 1
+        const: 1
     formatters:
         title: Formatters
         type: object
         patternProperties:
             ".+":
-                title: Formatter
-                type: object
-                properties:
-                    format:
-                        title: Format
-                        type: string
-                        default: null
-                    datefmt:
-                        title: Date format
-                        type: string
-                        default: null
+                $ref: "#/$defs/formatter"
     filters:
         title: Filters
         type: object
         patternProperties:
             ".+":
-                title: Filter
-                type: object
-                properties:
-                    name:
-                        title: Logger name
-                        type: string
-                        default: ''
+                $ref: "#/$defs/filter"
     handlers:
         title: Handlers
         type: object
         patternProperties:
             ".+":
-                title: Handler
-                type: object
-                description: |
-                    Additional properties are passed as keyword arguments to
-                    constructor
-                required:
-                    - class
-                properties:
-                    class:
-                        title: Class
-                        type: string
-                    level:
-                        title: Level
-                        type: string
-                    formatter:
-                        title: Formatter
-                        type: string
-                    filters:
-                        title: Filters
-                        type: array
-                        items:
-                            title: Filter id
-                            type: string
+                $ref: "#/$defs/handler"
     loggers:
         title: Loggers
         type: object
         patternProperties:
             ".+":
-                title: Logger
-                type: object
-                properties:
-                    level:
-                        title: Level
-                        type: string
-                    propagate:
-                        title: Propagate
-                        type: boolean
-                    filters:
-                        title: Filters
-                        type: array
-                        items:
-                            title: Filter id
-                            type: string
-                    handlers:
-                        title: Handlers
-                        type: array
-                        items:
-                            title: Handler id
-                            type: string
+                $ref: "#/$defs/logger"
     root:
         title: Root logger
         type: object
@@ -119,3 +60,83 @@ properties:
         title: Disable existing loggers
         type: boolean
         default: true
+$defs:
+    formatter:
+        title: Formatter
+        type: object
+        properties:
+            class:
+                title: Class
+                type: string
+                default: logging.Formatter
+            format:
+                title: Format
+                type: string
+            datefmt:
+                title: Date format
+                type: string
+            style:
+                title: Style
+                enum:
+                    - '%'
+                    - '{'
+                    - '$'
+                default: '%'
+            validate:
+                title: Validate
+                type: boolean
+                default: true
+    filter:
+        title: Filter
+        type: object
+        properties:
+            name:
+                title: Logger name
+                type: string
+                default: ''
+    handler:
+        title: Handler
+        type: object
+        description: |
+            Additional properties are passed as keyword arguments to
+            constructor
+        required:
+            - class
+        properties:
+            class:
+                title: Class
+                type: string
+            level:
+                title: Level
+                type: string
+            formatter:
+                title: Formatter
+                type: string
+            filters:
+                title: Filters
+                type: array
+                items:
+                    title: Filter id
+                    type: string
+    logger:
+        title: Logger
+        type: object
+        properties:
+            level:
+                title: Level
+                type: string
+            propagate:
+                title: Propagate
+                type: boolean
+            filters:
+                title: Filters
+                type: array
+                items:
+                    title: Filter id
+                    type: string
+            handlers:
+                title: Handlers
+                type: array
+                items:
+                    title: Handler id
+                    type: string

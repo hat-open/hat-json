@@ -1,10 +1,12 @@
 """JSON Data encoder/decoder"""
 
+from collections.abc import Iterable
 import enum
 import io
 import json
 import pathlib
 import sys
+import typing
 
 import tomli_w
 import yaml
@@ -15,6 +17,13 @@ else:
     import tomli as toml
 
 from hat.json.data import Data
+
+
+_yaml_dumper = (yaml.CSafeDumper if hasattr(yaml, 'CSafeDumper')
+                else yaml.SafeDumper)
+
+_yaml_loader = (yaml.CSafeLoader if hasattr(yaml, 'CSafeLoader')
+                else yaml.SafeLoader)
 
 
 class Format(enum.Enum):
@@ -35,7 +44,7 @@ def encode(data: Data,
 
     In case of TOML format, `indent` is ignored.
 
-    In case of YAML or TOML format, `sort_keys` is ignored.
+    In case of TOML format, `sort_keys` is ignored.
 
     Args:
         data: JSON data
@@ -51,9 +60,10 @@ def encode(data: Data,
                           allow_nan=False)
 
     if format == Format.YAML:
-        dumper = (yaml.CSafeDumper if hasattr(yaml, 'CSafeDumper')
-                  else yaml.SafeDumper)
-        return str(yaml.dump(data, indent=indent, Dumper=dumper))
+        return str(yaml.dump(data,
+                             Dumper=_yaml_dumper,
+                             indent=indent,
+                             sort_keys=sort_keys))
 
     if format == Format.TOML:
         return tomli_w.dumps(data)
@@ -75,9 +85,7 @@ def decode(data_str: str,
         return json.loads(data_str)
 
     if format == Format.YAML:
-        loader = (yaml.CSafeLoader if hasattr(yaml, 'CSafeLoader')
-                  else yaml.SafeLoader)
-        return yaml.load(io.StringIO(data_str), Loader=loader)
+        return yaml.load(io.StringIO(data_str), Loader=_yaml_loader)
 
     if format == Format.TOML:
         return toml.loads(data_str)
@@ -112,7 +120,7 @@ def encode_file(data: Data,
 
     In case of TOML format, `indent` is ignored.
 
-    In case of YAML or TOML format, `sort_keys` is ignored.
+    In case of TOML format, `sort_keys` is ignored.
 
     Args:
         data: JSON data
@@ -125,10 +133,10 @@ def encode_file(data: Data,
     if format is None:
         format = get_file_format(path)
 
-    flags = 'w' if format != Format.TOML else 'wb'
+    mode = 'w' if format != Format.TOML else 'wb'
     encoding = 'utf-8' if format != Format.TOML else None
 
-    with open(path, flags, encoding=encoding) as f:
+    with open(path, mode, encoding=encoding) as f:
         encode_stream(data=data,
                       stream=f,
                       format=format,
@@ -151,15 +159,15 @@ def decode_file(path: pathlib.PurePath,
     if format is None:
         format = get_file_format(path)
 
-    flags = 'r' if format != Format.TOML else 'rb'
+    mode = 'r' if format != Format.TOML else 'rb'
     encoding = 'utf-8' if format != Format.TOML else None
 
-    with open(path, flags, encoding=encoding) as f:
+    with open(path, mode, encoding=encoding) as f:
         return decode_stream(f, format)
 
 
 def encode_stream(data: Data,
-                  stream: io.TextIOBase | io.RawIOBase,
+                  stream: typing.TextIO | typing.BinaryIO,
                   format: Format = Format.JSON,
                   indent: int | None = 4,
                   sort_keys: bool = False):
@@ -167,12 +175,12 @@ def encode_stream(data: Data,
 
     In case of TOML format, data must be JSON Object.
 
-    In case of TOML format, `stream` should be `io.RawIOBase`. For
-    other formats, `io.TextIOBase` is expected.
+    In case of TOML format, `stream` should be `BinaryIO`. For
+    other formats, `TextIO` is expected.
 
     In case of TOML format, `indent` is ignored.
 
-    In case of YAML or TOML format, `sort_keys` is ignored.
+    In case of TOML format, `sort_keys` is ignored.
 
     Args:
         data: JSON data
@@ -189,11 +197,10 @@ def encode_stream(data: Data,
                   allow_nan=False)
 
     elif format == Format.YAML:
-        dumper = (yaml.CSafeDumper if hasattr(yaml, 'CSafeDumper')
-                  else yaml.SafeDumper)
         yaml.dump(data, stream,
+                  Dumper=_yaml_dumper,
                   indent=indent,
-                  Dumper=dumper,
+                  sort_keys=sort_keys,
                   explicit_start=True,
                   explicit_end=True)
 
@@ -204,13 +211,13 @@ def encode_stream(data: Data,
         raise ValueError('unsupported format')
 
 
-def decode_stream(stream: io.TextIOBase | io.RawIOBase,
+def decode_stream(stream: typing.TextIO | typing.BinaryIO,
                   format: Format = Format.JSON
                   ) -> Data:
     """Decode JSON data from stream.
 
-    In case of TOML format, `stream` should be `io.RawIOBase`. For
-    other formats, `io.TextIOBase` is expected.
+    In case of TOML format, `stream` should be `BinaryIO`. For
+    other formats, `TextIO` is expected.
 
     Args:
         stream: input stream
@@ -221,9 +228,7 @@ def decode_stream(stream: io.TextIOBase | io.RawIOBase,
         return json.load(stream)
 
     if format == Format.YAML:
-        loader = (yaml.CSafeLoader if hasattr(yaml, 'CSafeLoader')
-                  else yaml.SafeLoader)
-        return yaml.load(stream, Loader=loader)
+        return yaml.load(stream, Loader=_yaml_loader)
 
     if format == Format.TOML:
         return toml.load(stream)
@@ -233,10 +238,11 @@ def decode_stream(stream: io.TextIOBase | io.RawIOBase,
 
 def read_conf(path: pathlib.Path | None,
               default_path: pathlib.Path | None = None,
-              default_suffixes: list[str] = ['.yaml', '.yml', '.toml', '.json'],  # NOQA
+              default_suffixes: Iterable[str] = ('.yaml', '.yml', '.toml',
+                                                 '.json'),
               stdio_path: pathlib.Path | None = pathlib.Path('-')
               ) -> Data:
-    """Read configuration formated as JSON data"""
+    """Read configuration formatted as JSON data"""
     if stdio_path and path == stdio_path:
         return decode_stream(sys.stdin)
 
@@ -249,6 +255,6 @@ def read_conf(path: pathlib.Path | None,
     for suffix in default_suffixes:
         path = default_path.with_suffix(suffix)
         if path.exists():
-            break
+            return decode_file(path)
 
-    return decode_file(path)
+    raise Exception('configuration not found')

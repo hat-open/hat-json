@@ -6,4 +6,4 @@ oneOf:
   - type: integer
   - type: array
     items:
-        "$ref": "hat-json://path.yaml"
+        $ref: "#"

@@ -1,5 +1,6 @@
 """JSON Patch"""
 
+from collections.abc import Iterable
 import typing
 
 from hat.json.data import Data, equals
@@ -26,7 +27,7 @@ def diff(src: Data,
 
 def _diff(src: Data,
           dst: Data,
-          pointer: _Pointer = []) -> typing.Iterable[Data]:
+          pointer: _Pointer = []) -> Iterable[Data]:
 
     if _shallow_equals(src, dst):
         return
@@ -204,7 +205,7 @@ def _add(data: Data, path: _Pointer, value: Data) -> Data:
         else:
             return {**data, key: value}
 
-    raise ValueError('invalid data type')
+    raise TypeError('invalid data type')
 
 
 def _remove(data: Data, path: _Pointer) -> Data:
@@ -232,6 +233,8 @@ def _remove(data: Data, path: _Pointer) -> Data:
             return {**data, key: _remove(data[key], rest)}
         else:
             return {k: v for k, v in data.items() if k != key}
+
+    raise TypeError('invalid data type')
 
 
 def _replace(data: Data, path: _Pointer, value: Data) -> Data:
@@ -261,6 +264,8 @@ def _replace(data: Data, path: _Pointer, value: Data) -> Data:
         else:
             return {**data, key: value}
 
+    raise TypeError('invalid data type')
+
 
 def _move(data: Data, from_path: _Pointer, to_path: _Pointer) -> Data:
     if len(to_path) > len(from_path) and from_path == to_path[:len(from_path)]:
@@ -278,6 +283,8 @@ def _copy(data: Data, from_path: _Pointer, to_path: _Pointer) -> Data:
 def _test(data: Data, path: _Pointer, value: Data) -> Data:
     if not equals(value, _get(data, path)):
         raise ValueError('invalid value')
+
+    return data
 
 
 def _get(data: Data, path: _Pointer) -> Data:
@@ -300,7 +307,7 @@ def _get(data: Data, path: _Pointer) -> Data:
 
         return _get(data[key], rest)
 
-    raise ValueError('invalid data type')
+    raise TypeError('invalid data type')
 
 
 def _format_pointer(pointer: _Pointer) -> str:
@@ -329,7 +336,7 @@ def _unescape_pointer_segment(segment: str) -> str:
     return segment.replace('~1', '/').replace('~0', '~')
 
 
-def _shallow_equals(a: Data, b: Data):
+def _shallow_equals(a: Data, b: Data) -> bool:
     if isinstance(a, (list, dict)) or isinstance(b, (list, dict)):
         return a is b
 

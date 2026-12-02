@@ -30,20 +30,15 @@ def main():
 
     if args.input == Path('-'):
         in_format = args.in_format or Format.JSON
-        data = decode_stream(sys.stdin, in_format)
+        stdin = sys.stdin.buffer if in_format == Format.TOML else sys.stdin
+        data = decode_stream(stdin, in_format)
 
     else:
         data = decode_file(args.input, args.in_format)
 
     if args.output == Path('-'):
         out_format = args.out_format or Format.JSON
-
-        if out_format == Format.TOML:
-            stdout, sys.stdout = sys.stdout.detach(), None
-
-        else:
-            stdout = sys.stdout
-
+        stdout = sys.stdout.buffer if out_format == Format.TOML else sys.stdout
         encode_stream(data, stdout, out_format)
 
     else:
